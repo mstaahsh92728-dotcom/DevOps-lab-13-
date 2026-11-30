@@ -1,29 +1,24 @@
-name: Lab 13 - OS Security
+name: Lab 13 - Task 2 Log Audit
 on: [push]
 
 jobs:
-  task-1-permissions:
+  task-2-logs:
     runs-on: ubuntu-latest
     steps:
-      - name: 1. Қолданушы мен топ құру
+      - name: 1. Соңғы 20 кіру әрекетін қарау (last)
         run: |
-          sudo useradd devuser
-          sudo groupadd devgroup
-          sudo usermod -aG devgroup devuser
-          id devuser
+          last -n 20 || true
 
-      - name: 2. Файл жасау және рұқсат орнату
+      - name: 2. Аутентификация логтары мен сәтсіз кірулерді тексеру
         run: |
-          sudo touch /home/dev_data.txt
-          echo "Құпия деректер: Тек devgroup тобына арналған" | sudo tee /home/dev_data.txt
-          sudo chown :devgroup /home/dev_data.txt
-          sudo chmod 640 /home/dev_data.txt
-          ls -l /home/dev_data.txt
-
-      - name: 3. Басқа қолданушымен рұқсатты тексеру
-        run: |
-          echo "--- devuser (топта бар) оқып көреді: ---"
-          sudo -u devuser cat /home/dev_data.txt
+          # Тест үшін сәтсіз кіру әрекетін имитациялаймыз
+          logger -p auth.info "sshd[1234]: Failed password for invalid user admin from 192.168.1.55 port 22 ssh2"
+          logger -p auth.info "sshd[1235]: Accepted publickey for ubuntu from 10.0.0.15 port 51234 ssh2"
           
-          echo "--- nobody (топта жоқ) оқып көреді: ---"
-          sudo -u nobody cat /home/dev_data.txt || echo "Қате: Рұқсат жоқ (Permission denied)!"
+          echo "--- Сәтсіз пароль әрекеттері (Failed password): ---"
+          sudo grep "Failed password" /var/log/auth.log || sudo journalctl -u ssh --no-pager | grep "Failed password" || true
+
+      - name: 3. SSH қызметіне кім және қашан қосылғанын анықтау
+        run: |
+          echo "--- SSH қосылымдары туралы ақпарат: ---"
+          sudo grep "sshd" /var/log/auth.log | tail -n 10 || sudo journalctl -u ssh -n 10 --no-pager || true

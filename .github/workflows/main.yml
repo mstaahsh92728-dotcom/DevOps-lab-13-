@@ -1,21 +1,33 @@
-name: Lab 13 - Task 4 UFW Firewall
+name: Lab 13 - Task 5 Cloud Server Security
 on: [push]
 
 jobs:
-  task-4-ufw:
+  task-5-ssh-security:
     runs-on: ubuntu-latest
     steps:
-      - name: 1. UFW орнату және порттарды ашу (22, 80)
+      - name: 1. Root кіруді бұғаттау және SSH портын 2222-ге өзгерту
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ufw
-          sudo ufw allow 22
-          sudo ufw allow 80
+          sudo cp /etc/ssh/sshd_config /etc/ssh/sshd_config.bak
+          
+          # PermitRootLogin no және Port 2222 баптауларын орнату
+          sudo sed -i 's/^#*PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+          sudo sed -i 's/^#*Port.*/Port 2222/' /etc/ssh/sshd_config
+          
+          # Егер файлда бұл жолдар мүлде болмаса, соңына қосу
+          grep -q "^PermitRootLogin" /etc/ssh/sshd_config || echo "PermitRootLogin no" | sudo tee -a /etc/ssh/sshd_config
+          grep -q "^Port" /etc/ssh/sshd_config || echo "Port 2222" | sudo tee -a /etc/ssh/sshd_config
+          
+          echo "--- Өзгертілген SSH баптаулары: ---"
+          grep -E "^(PermitRootLogin|Port)" /etc/ssh/sshd_config
 
-      - name: 2. UFW брандмауэрін іске қосу
+      - name: 2. SSH қызметін тексеру және қайта іске қосу
         run: |
+          sudo sshd -t
+          sudo systemctl restart ssh || sudo systemctl restart sshd
+          sudo systemctl status ssh --no-pager | head -n 10
+
+      - name: 3. UFW арқылы жаңа 2222 портын ашу және тексеру
+        run: |
+          sudo ufw allow 2222/tcp
           echo "y" | sudo ufw enable
-
-      - name: 3. UFW статусын тексеру
-        run: |
           sudo ufw status verbose

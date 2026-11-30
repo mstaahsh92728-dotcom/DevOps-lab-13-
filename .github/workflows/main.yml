@@ -1,0 +1,29 @@
+name: Lab 13 - OS Security
+on: [push]
+
+jobs:
+  task-1-permissions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: 1. Қолданушы мен топ құру
+        run: |
+          sudo useradd devuser
+          sudo groupadd devgroup
+          sudo usermod -aG devgroup devuser
+          id devuser
+
+      - name: 2. Файл жасау және рұқсат орнату
+        run: |
+          sudo touch /home/dev_data.txt
+          echo "Құпия деректер: Тек devgroup тобына арналған" | sudo tee /home/dev_data.txt
+          sudo chown :devgroup /home/dev_data.txt
+          sudo chmod 640 /home/dev_data.txt
+          ls -l /home/dev_data.txt
+
+      - name: 3. Басқа қолданушымен рұқсатты тексеру
+        run: |
+          echo "--- devuser (топта бар) оқып көреді: ---"
+          sudo -u devuser cat /home/dev_data.txt
+          
+          echo "--- nobody (топта жоқ) оқып көреді: ---"
+          sudo -u nobody cat /home/dev_data.txt || echo "Қате: Рұқсат жоқ (Permission denied)!"

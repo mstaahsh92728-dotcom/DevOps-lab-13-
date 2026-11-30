@@ -1,36 +1,21 @@
-name: Lab 13 - Task 3 Fail2Ban
+name: Lab 13 - Task 4 UFW Firewall
 on: [push]
 
 jobs:
-  task-3-fail2ban:
+  task-4-ufw:
     runs-on: ubuntu-latest
     steps:
-      - name: 1. Fail2Ban орнату
+      - name: 1. UFW орнату және порттарды ашу (22, 80)
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y fail2ban
+          sudo apt-get install -y ufw
+          sudo ufw allow 22
+          sudo ufw allow 80
 
-      - name: 2. Конфигурацияны көшіру және бан шарттарын реттеу
+      - name: 2. UFW брандмауэрін іске қосу
         run: |
-          sudo cp /etc/fail2ban/jail.conf /etc/fail2ban/jail.local
-          
-          # sshd үшін bantime = 600 және maxretry = 3 баптауларын jail.local ішіне қосамыз
-          sudo bash -c 'cat << EOF > /etc/fail2ban/jail.d/sshd-custom.conf
-          [sshd]
-          enabled = true
-          port = ssh
-          logpath = /var/log/auth.log
-          backend = polling
-          bantime = 600
-          maxretry = 3
-          EOF'
-          
-          cat /etc/fail2ban/jail.d/sshd-custom.conf
+          echo "y" | sudo ufw enable
 
-      - name: 3. Fail2Ban іске қосу және статусын тексеру
+      - name: 3. UFW статусын тексеру
         run: |
-          sudo systemctl enable fail2ban
-          sudo systemctl restart fail2ban
-          sleep 2
-          sudo fail2ban-client status
-          sudo fail2ban-client status sshd
+          sudo ufw status verbose
